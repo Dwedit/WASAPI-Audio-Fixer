@@ -1,0 +1,6 @@
+EXPORTS
+DllCanUnloadNow=DllCanUnloadNow_stub
+DllGetActivationFactory=DllGetActivationFactory_stub
+DllGetClassObject=DllGetClassObject_stub
+DllRegisterServer=DllRegisterServer_stub
+DllUnregisterServer=DllUnregisterServer_stub

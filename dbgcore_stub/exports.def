@@ -1,0 +1,3 @@
+EXPORTS
+MiniDumpReadDumpStream=MiniDumpReadDumpStream_stub
+MiniDumpWriteDump=MiniDumpWriteDump_stub
