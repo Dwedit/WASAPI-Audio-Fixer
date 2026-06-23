@@ -1,0 +1,6 @@
+LIBRARY "MMDevApi"
+EXPORTS
+    ActivateAudioInterfaceAsync
+    DllGetClassObject
+    _MMDevAPI_DllGetClassObject@12=DllGetClassObject
+    MMDevAPI_DllGetClassObject=DllGetClassObject
