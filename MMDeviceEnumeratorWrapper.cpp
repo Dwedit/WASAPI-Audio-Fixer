@@ -6,7 +6,7 @@
 
 #pragma comment(lib, "Mmdevapi.lib")
 #if _WIN64
-#pragma comment (lib,"MMDevAPI_x86.lib"
+#pragma comment (lib,"MMDevAPI_x86.lib")
 #else
 #pragma comment (lib,"MMDevAPI_x64.lib")
 #endif

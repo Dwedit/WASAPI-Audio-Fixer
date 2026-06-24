@@ -26,13 +26,16 @@ Because Windows is a little careless about loading system DLLs, it will sometime
 
 Other mod loaders for games use the same mechanism to get their code to run in the game without modifying any of the game files.
 
+## Note about Dead Cells
+You will get game crashes in Dead Cells unless you update the OpenAL32.dll that comes with the game.  You can find a copy from the [openal-soft releases page](https://github.com/kcat/openal-soft/releases/tag/1.25.2).  Download the file with "-bin" in the name.  Inside the zip, look for "bin\Win32\soft_oal.dll", and rename it to OpenAL32.dll.  Alternatively, you can use the OpenAL32.dll that comes with Binding of Isaac.
+
 ## Disclaimer
 Even though this is not a cheat program, you're loading third-party code into a game.  Some multiplayer games might not like that, and could confuse it for a cheating program.  I have no control over what they decide to do. (kick, ban, etc.)
 
 ## Compatibility
-Just a few games that I tested it on and confirmed it was working:
+Just a few games that I tested it on:
 
-* Dead Cells (32-bit)
+* Dead Cells (32-bit)  (Must update OpenAL32.dll or else there's game crashes)
 * Ori and The Blind Forest - Definitive Edition (32-bit)
 * A Hat in Time (64-bit)
 * Cuphead (64-bit)

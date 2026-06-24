@@ -45,12 +45,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "www.dwedit.org"
             VALUE "FileDescription", "Fixes games that can't switch to headphones or other audio devices.  Place this .dll file into game directory."
-            VALUE "FileVersion", "1.0.0.0"
+            VALUE "FileVersion", "1.0.1.0"
             VALUE "InternalName", STRINGIZE(TARGETNAME)
             VALUE "LegalCopyright", "Copyright (C) 2026 Dan Weiss (www.dwedit.org) - This program makes use of Microsoft Detours Library, which is Copyright (C) Microsoft Corporation and distributed under the MIT license"
             VALUE "OriginalFilename", STRINGIZE(TARGETNAME) ".dll"
             VALUE "ProductName", "Wasapi Audio Fixer"
-            VALUE "ProductVersion", "1.0.0.0"
+            VALUE "ProductVersion", "1.0.1.0"
         END
     END
     BLOCK "VarFileInfo"
