@@ -30,10 +30,12 @@ void at_dll_load()
 
 void at_dll_unload()
 {
-    if (atom == 0)
-    {
-        RemoveDetours();
-    }
+	//This is called when the process exits, but we don't really have anything to do
+	//if we're pinning the DLL, so there's no need for cleanup.
+    //if (atom == 0)
+    //{
+    //    RemoveDetours();
+    //}
 }
 
 EXTERN_C_END

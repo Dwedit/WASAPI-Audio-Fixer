@@ -47,9 +47,6 @@ HRESULT WINAPI DirectSoundCreate_Detour(_In_opt_ LPCGUID pcGuidDevice, _Outptr_ 
     return RealDirectSoundCreate(pcGuidDevice, ppDS, pUnkOuter);
 }
 
-//CRITICAL_SECTION dllGetClassObjectCriticalSection;
-//bool haveHookedMMDevice = false;
-
 HRESULT WINAPI DllGetClassObject_Detour(REFCLSID rclsid, REFIID riid, LPVOID* ppv)
 {
     if (rclsid == CLSID_MMDeviceEnumerator && riid == IID_IClassFactory && ppv != NULL)
@@ -98,4 +95,6 @@ void RemoveDetours()
     value = DetourDetach(&(PVOID&)RealDirectSoundCreate, DirectSoundCreate_Detour);
     value = DetourDetach(&(PVOID&)RealDirectSoundCreate8, DirectSoundCreate8_Detour);
     value = DetourTransactionCommit();
+
+    //CleanupWrappers();
 }

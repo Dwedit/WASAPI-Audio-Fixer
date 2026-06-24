@@ -78,3 +78,4 @@ MMDeviceEnumeratorWrapper* GetMMDeviceEnumeratorWrapper(IMMDeviceEnumerator* dev
 //MMDeviceEnumeratorWrapper* CreateMMDeviceEnumeratorWrapper(IMMDeviceEnumerator* deviceWrapper);
 MMDeviceWrapper* CreateMMDeviceWrapper(IMMDevice* device);
 MMDeviceCollectionWrapper* CreateMMDeviceCollectionWrapper(IMMDeviceCollection* collection);
+//void CleanupWrappers();

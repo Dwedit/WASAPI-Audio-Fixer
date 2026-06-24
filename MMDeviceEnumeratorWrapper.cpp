@@ -77,6 +77,7 @@ ULONG WINAPI ClassFactoryWrapper::Release()
     {
         this->~ClassFactoryWrapper();
         classFactoryWrapperInstance = NULL;
+        //delete this;
         //HeapFree(GetProcessHeap(), 0, this);
     }
     return val;
@@ -231,7 +232,6 @@ HRESULT WINAPI MMDeviceEnumeratorWrapper::GetDevice(_In_  LPCWSTR pwstrId, _Out_
         *ppDevice = CreateMMDeviceWrapper(device);
     }
     return hr;
-    //return enumerator->GetDevice(pwstrId, ppDevice);
 }
 
 HRESULT WINAPI MMDeviceEnumeratorWrapper::RegisterEndpointNotificationCallback(_In_  IMMNotificationClient* pClient)
@@ -258,7 +258,6 @@ MMDeviceCollectionWrapper::MMDeviceCollectionWrapper(IMMDeviceCollection* collec
 MMDeviceCollectionWrapper* CreateMMDeviceCollectionWrapper(IMMDeviceCollection* collection)
 {
     if (collection == NULL) return NULL;
-    //LPVOID mem = HeapAlloc(GetProcessHeap(), 0, sizeof(MMDeviceCollectionWrapper));
     MMDeviceCollectionWrapper* pWrapper = new MMDeviceCollectionWrapper(collection);
     return pWrapper;
 }
@@ -274,8 +273,6 @@ ULONG WINAPI MMDeviceCollectionWrapper::Release()
     if (val == 0)
     {
         delete this;
-        //this->~MMDeviceCollectionWrapper();
-        //HeapFree(GetProcessHeap(), 0, this);
     }
     return val;
 }
@@ -325,7 +322,6 @@ MMDeviceWrapper::MMDeviceWrapper(IMMDevice* device)
 MMDeviceWrapper* CreateMMDeviceWrapper(IMMDevice* device)
 {
     if (device == NULL) return NULL;
-    //LPVOID mem = HeapAlloc(GetProcessHeap(), 0, sizeof(MMDeviceWrapper));
     MMDeviceWrapper* pWrapper = new MMDeviceWrapper(device);
     return pWrapper;
 }
@@ -339,8 +335,6 @@ ULONG WINAPI MMDeviceWrapper::Release()
     if (val == 0)
     {
         delete this;
-        //this->~MMDeviceWrapper();
-        //HeapFree(GetProcessHeap(), 0, this);
     }
     return val;
 }
@@ -363,15 +357,10 @@ HRESULT WINAPI MMDeviceWrapper::QueryInterface(REFIID riid, _COM_Outptr_ void __
 
 HRESULT WINAPI MMDeviceWrapper::Activate(_In_  REFIID iid, _In_  DWORD dwClsCtx, _In_opt_  PROPVARIANT* pActivationParams, _Out_  void** ppInterface)
 {
-    //if (iid == IID_IAudioClient ||
-    //    iid == IID_IAudioClient2 ||
-    //    iid == IID_IAudioClient3)
+    HRESULT hr = CreateDefaultAudioClient((IAudioClient**)ppInterface, iid, pActivationParams);
+    if (SUCCEEDED(hr))
     {
-        HRESULT hr = CreateDefaultAudioClient((IAudioClient**)ppInterface, iid, pActivationParams);
-        if (SUCCEEDED(hr))
-        {
-            return hr;
-        }
+        return hr;
     }
     return device->Activate(iid, dwClsCtx, pActivationParams, ppInterface);
 }
@@ -460,7 +449,7 @@ public:
         ULONG val = InterlockedDecrement(&refCount);
         if (val == 0)
         {
-            delete this;
+            //delete this;
             //this->~AudioClientCreatorAndCompletionHandler();
             //HeapFree(GetProcessHeap(), 0, this);
         }
@@ -484,15 +473,8 @@ public:
     HRESULT WINAPI WaitAndGetClient(IAudioClient** client, REFIID riid, PROPVARIANT* activationParams)
     {
         HRESULT hr = E_FAIL;
-        PWSTR deviceInterfacePath = NULL;
-        //typedef HRESULT(WINAPI* ActivateAudioInterfaceAsync_Func)(
-        //    _In_ LPCWSTR deviceInterfacePath,
-        //    _In_ REFIID riid,
-        //    _In_opt_ PROPVARIANT* activationParams,
-        //    _In_ IActivateAudioInterfaceCompletionHandler* completionHandler,
-        //    _COM_Outptr_ IActivateAudioInterfaceAsyncOperation** activationOperation
-        //);
-        //ActivateAudioInterfaceAsync_Func _ActivateAudioInterfaceAsync = NULL;
+        //this is what you'd get from `StringFromIID(DEVINTERFACE_AUDIO_RENDER, &deviceInterfacePath);`
+        const wchar_t* const deviceInterfacePath = L"{E6327CAD-DCEC-4949-AE8A-991E976A79D2}";
 
         this->completionEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
         if (!completionEvent)
@@ -501,22 +483,8 @@ public:
             goto failed;
         }
 
-        //Get string representation of the GUID
-        hr = StringFromIID(DEVINTERFACE_AUDIO_RENDER, &deviceInterfacePath);
-        if (FAILED(hr))
-        {
-            goto failed;
-        }
-
         //Activate asynchronously
         IActivateAudioInterfaceAsyncOperation* asyncOp;
-
-        //_ActivateAudioInterfaceAsync = (ActivateAudioInterfaceAsync_Func)GetProcAddress(GetModuleHandleA("Mmdevapi.dll"), "ActivateAudioInterfaceAsync");
-        //if (_ActivateAudioInterfaceAsync == NULL)
-        //{
-        //    hr = E_FAIL;
-        //    goto failed;
-        //}
 
         hr = ActivateAudioInterfaceAsync(
             deviceInterfacePath,
@@ -525,9 +493,6 @@ public:
             this,
             &asyncOp
         );
-
-        CoTaskMemFree(deviceInterfacePath);
-        deviceInterfacePath = NULL;
 
         if (FAILED(hr))
         {
@@ -552,30 +517,20 @@ public:
             CloseHandle(completionEvent);
             completionEvent = NULL;
         }
-        if (deviceInterfacePath)
-        {
-            CoTaskMemFree(deviceInterfacePath);
-            deviceInterfacePath = NULL;
-        }
         return hr;
     }
 };
 
 HRESULT STDMETHODCALLTYPE CreateDefaultAudioClient(IAudioClient** audioClient, REFIID riid, PROPVARIANT *activationParams)
 {
-    //LPVOID mem = HeapAlloc(GetProcessHeap(), 0, sizeof(AudioClientCreatorAndCompletionHandler));
-    AudioClientCreatorAndCompletionHandler* handler = new AudioClientCreatorAndCompletionHandler();
-    HRESULT hr = handler->WaitAndGetClient(audioClient, riid, activationParams);
-
-    //typedef HRESULT(WINAPI* ActivateAudioInterfaceAsync_Func)(
-    //    _In_ LPCWSTR deviceInterfacePath,
-    //    _In_ REFIID riid,
-    //    _In_opt_ PROPVARIANT* activationParams,
-    //    _In_ IActivateAudioInterfaceCompletionHandler* completionHandler,
-    //    _COM_Outptr_ IActivateAudioInterfaceAsyncOperation** activationOperation
-    //    );
-
-
-    SafeRelease(handler);
+    //COM objects aren't normally on the stack, but it's okay here.
+    AudioClientCreatorAndCompletionHandler handler;
+    HRESULT hr = handler.WaitAndGetClient(audioClient, riid, activationParams);
     return hr;
 }
+
+//void CleanupWrappers()
+//{
+//    SafeRelease(classFactoryWrapperInstance);
+//    SafeRelease(mmDeviceEnumeratorWrapperInstance);
+//}
