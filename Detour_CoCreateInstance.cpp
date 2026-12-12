@@ -5,6 +5,8 @@
 #include <audioclient.h>
 #include "SafeRelease.h"
 #include "MMDeviceEnumeratorWrapper.h"
+#include <intrin.h>
+#include <psapi.h>
 
 #pragma comment (lib,"dsound.lib")
 
@@ -47,10 +49,104 @@ HRESULT WINAPI DirectSoundCreate_Detour(_In_opt_ LPCGUID pcGuidDevice, _Outptr_ 
     return RealDirectSoundCreate(pcGuidDevice, ppDS, pUnkOuter);
 }
 
+void GetMessage_Detour_Common(LPMSG lpMsg)
+{
+    if (lpMsg->message >= WM_USER && lpMsg->message <= WM_USER + 5)
+    {
+        if (lpMsg->wParam == 0xBABE ||
+            lpMsg->wParam < 0x4000 ||
+            IsBadReadPtr((const void*)(lpMsg->wParam), 4) || 
+            (lpMsg->message != WM_USER + 5 && IsBadReadPtr((const void*)(lpMsg->lParam), 4)))
+        {
+            *lpMsg = {};
+        }
+    }
+}
+BOOL WINAPI GetMessageA_Detour(_Out_ LPMSG lpMsg, _In_opt_ HWND hWnd, _In_ UINT wMsgFilterMin, _In_ UINT wMsgFilterMax)
+{
+    BOOL returnValue = GetMessageA(lpMsg, hWnd, wMsgFilterMin, wMsgFilterMax);
+    GetMessage_Detour_Common(lpMsg);
+    return returnValue;
+}
+BOOL WINAPI GetMessageW_Detour(_Out_ LPMSG lpMsg, _In_opt_ HWND hWnd, _In_ UINT wMsgFilterMin, _In_ UINT wMsgFilterMax)
+{
+    BOOL returnValue = GetMessageW(lpMsg, hWnd, wMsgFilterMin, wMsgFilterMax);
+    GetMessage_Detour_Common(lpMsg);
+    return returnValue;
+}
+bool haveRunOpenALCheck = false;
+
+void* memmem(const void* buffer, size_t bufferSize, const void* lookFor, size_t lookForSize)
+{
+    if (!lookForSize) return NULL;
+    if (bufferSize < lookForSize) return NULL;
+
+    unsigned char firstChar = *(const unsigned char*)lookFor;
+    const unsigned char* currentPosition = (const unsigned char*)buffer;
+    size_t remainingBytes = bufferSize;
+
+    while (lookForSize <= remainingBytes)
+    {
+        currentPosition = (const unsigned char*)memchr(currentPosition, firstChar, remainingBytes - lookForSize + 1);
+        if (currentPosition == NULL)
+        {
+            break;
+        }
+        if (memcmp(currentPosition, lookFor, lookForSize) == 0)
+        {
+            return (void*)currentPosition;
+        }
+        currentPosition++;
+        remainingBytes = bufferSize - (size_t)(currentPosition - (const unsigned char*)buffer);
+    }
+    return NULL;
+}
+
+void TryPatchOpenAL()
+{
+    if (haveRunOpenALCheck)
+    {
+        return;
+    }
+    haveRunOpenALCheck = true;
+    PVOID backtrace[62];
+    int stackCount = CaptureStackBackTrace(0, ARRAYSIZE(backtrace), &backtrace[0], NULL);
+    for (int i = 0; i < stackCount; i++)
+    {
+        HMODULE module = NULL;
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)backtrace[i], &module);
+        if (module != NULL)
+        {
+            typedef const char* (__cdecl* alGetString_Func)(int);
+            alGetString_Func _alGetString = (alGetString_Func)GetProcAddress(module, "alGetString");
+            if (_alGetString != NULL)
+            {
+                MODULEINFO moduleInfo;
+                BOOL moduleInformationOkay = GetModuleInformation(GetCurrentProcess(), module, &moduleInfo, sizeof(moduleInfo));
+                if (moduleInformationOkay)
+                {
+                    const char lookFor[] = "1.1 ALSOFT 1.1";
+                    void* foundAt = memmem(module, moduleInfo.SizeOfImage, lookFor, ARRAYSIZE(lookFor) - 1);
+                    if (foundAt != NULL)
+                    {
+                        //buggy version founnd, patch export address for GetMessage
+                        void ReplaceImport(LPCSTR dllNameToMatch, LPCSTR functionNameToMatch, HMODULE targetModule, FARPROC replacement);
+                        ReplaceImport("USER32.dll", "GetMessageA", module, (FARPROC)GetMessageA_Detour);
+                        ReplaceImport("USER32.dll", "GetMessageW", module, (FARPROC)GetMessageW_Detour);
+                        return;
+                    }
+                }
+            }
+        }
+    }
+}
+
 HRESULT WINAPI DllGetClassObject_Detour(REFCLSID rclsid, REFIID riid, LPVOID* ppv)
 {
     if (rclsid == CLSID_MMDeviceEnumerator && riid == IID_IClassFactory && ppv != NULL)
     {
+        //workaround for openal_soft bugs in versions before 1.20.0
+        TryPatchOpenAL();
         ClassFactoryWrapper* classFactoryWrapper = GetClassFactoryWrapper(NULL);
         if (classFactoryWrapper != NULL)
         {
